@@ -327,6 +327,51 @@ class TestTemplatesMetadata:
         assert payload["drag_and_drop"] is True
 
 
+class TestFileManager:
+    def test_upload_file_encodes_local_file(self, tmp_path, mock_mc_request) -> None:
+        image = tmp_path / "banner.png"
+        image.write_bytes(b"fake-png")
+        calls = mock_mc_request(
+            {
+                "id": 123,
+                "name": "campaign-banner.png",
+                "type": "image",
+                "size": 8,
+                "full_size_url": "https://mcusercontent.com/banner.png",
+                "thumbnail_url": "https://mcusercontent.com/banner-thumb.png",
+                "created_at": "2026-06-12T10:00:00Z",
+                "folder_id": "folder_1",
+            }
+        )
+
+        result = server.upload_file(
+            file_path=str(image),
+            name="campaign-banner.png",
+            folder_id="folder_1",
+        )
+        payload = json.loads(result)
+
+        assert payload["id"] == 123
+        assert payload["full_size_url"] == "https://mcusercontent.com/banner.png"
+        assert payload["mime_type"] == "image/png"
+        assert calls[0]["endpoint"] == "/file-manager/files"
+        assert calls[0]["method"] == "POST"
+        assert calls[0]["body"] == {
+            "name": "campaign-banner.png",
+            "file_data": "ZmFrZS1wbmc=",
+            "folder_id": "folder_1",
+        }
+
+    def test_upload_file_missing_path_does_not_call_api(self, tmp_path, mock_mc_request) -> None:
+        calls = mock_mc_request({"should": "not-be-called"})
+
+        result = server.upload_file(file_path=str(tmp_path / "missing.png"))
+        payload = json.loads(result)
+
+        assert payload["error"] == "File not found"
+        assert calls == []
+
+
 class TestLandingPageCRUD:
     def test_create_landing_page_sends_template_id_as_int(self, mock_mc_request) -> None:
         calls = mock_mc_request(

@@ -7,7 +7,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![MCP](https://img.shields.io/badge/MCP-compatible-green.svg)](https://modelcontextprotocol.io)
 
-The most complete [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server for the [Mailchimp Marketing API](https://mailchimp.com/developer/marketing/) — **115 tools** to query and manage your Mailchimp account from any MCP-compatible client, with A/B campaign support, geographic reporting, full landing-page lifecycle, CRM-style member notes, e-commerce carts and promo codes, Classic Automation + Customer Journey reporting, and read-only / dry-run safety modes.
+The most complete [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server for the [Mailchimp Marketing API](https://mailchimp.com/developer/marketing/) — **116 tools** to query and manage your Mailchimp account from any MCP-compatible client, with A/B campaign support, geographic reporting, full landing-page lifecycle, File Manager asset uploads, CRM-style member notes, e-commerce carts and promo codes, Classic Automation + Customer Journey reporting, and read-only / dry-run safety modes.
 
 Uses the [Mailchimp Marketing API](https://mailchimp.com/developer/marketing/api/) via [`requests`](https://pypi.org/project/requests/). Not based on the official [mailchimp-marketing-python](https://github.com/mailchimp/mailchimp-marketing-python) client. I hit too many issues with it so I went with raw HTTP calls instead.
 
@@ -46,6 +46,7 @@ Uses the [Mailchimp Marketing API](https://mailchimp.com/developer/marketing/api
 - **Interest categories** - Create and delete categories and interests
 - **Webhooks** - Create and delete webhooks
 - **Templates** - Create, update, and delete email templates
+- **File Manager** - Upload local images and files for campaign assets
 - **Automations** - Pause and start automation workflows
 - **E-commerce** - Cart lifecycle, promo rules, and promo codes for discount workflows
 - **Batch** - Run bulk API operations in a single request
@@ -332,6 +333,12 @@ Replace `mcp-cli` with your client's binary name. For read-only mode, add
 | `create_template` | Create a new email template |
 | `update_template` | Update template name or HTML |
 | `delete_template` | Delete a user-created template |
+
+### File Manager
+
+| Tool | Description |
+|---|---|
+| `upload_file` | Upload a local image or file to Mailchimp's File Manager |
 
 ### Landing Pages
 

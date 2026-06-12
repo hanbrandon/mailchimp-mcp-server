@@ -31,6 +31,17 @@ class TestReadOnlyMode:
         assert "error" in payload
         assert calls == []
 
+    def test_upload_file_blocked_before_reading_file(self, monkeypatch: pytest.MonkeyPatch, mock_mc_request) -> None:
+        monkeypatch.setattr(server, "READ_ONLY", True)
+        calls = mock_mc_request({"should": "not-be-called"})
+
+        result = server.upload_file(file_path="missing-banner.png")
+        payload = json.loads(result)
+
+        assert "error" in payload
+        assert "read-only" in payload["error"].lower()
+        assert calls == []
+
     def test_read_tool_not_blocked(self, monkeypatch: pytest.MonkeyPatch, mock_mc_request) -> None:
         monkeypatch.setattr(server, "READ_ONLY", True)
         calls = mock_mc_request({"health_check": "Everything's Chimpy!"})
@@ -69,6 +80,18 @@ class TestDryRunMode:
 
         assert payload["dry_run"] is True
         assert payload["campaign_id"] == "cam_xyz"
+
+    def test_upload_file_dry_run_does_not_read_file(self, monkeypatch: pytest.MonkeyPatch, mock_mc_request) -> None:
+        monkeypatch.setattr(server, "DRY_RUN", True)
+        calls = mock_mc_request({"should": "not-be-called"})
+
+        result = server.upload_file(file_path="missing-banner.png", name="banner.png")
+        payload = json.loads(result)
+
+        assert payload["dry_run"] is True
+        assert payload["action"] == "upload file"
+        assert payload["name"] == "banner.png"
+        assert calls == []
 
 
 class TestNormalMode:

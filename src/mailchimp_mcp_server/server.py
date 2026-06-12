@@ -1,6 +1,9 @@
+import base64
 import hashlib
 import json
+import mimetypes
 import os
+from pathlib import Path
 from typing import Optional
 
 import requests
@@ -618,6 +621,63 @@ def get_template(template_id: str) -> str:
         "thumbnail": data.get("thumbnail"),
         "share_url": data.get("share_url"),
         "category": data.get("category"),
+    }, indent=2)
+
+
+@mcp.tool()
+def upload_file(file_path: str, name: Optional[str] = None, folder_id: Optional[str] = None) -> str:
+    """Upload a local image or file to Mailchimp's File Manager.
+
+    Use this when campaign HTML needs a Mailchimp-hosted asset URL, such as a banner image
+    generated locally before creating or updating a campaign. The file is read from the MCP
+    server's local filesystem, base64-encoded, and sent to Mailchimp's File Manager.
+
+    Authenticated via API key. Max 10 concurrent requests. Respects read-only and dry-run modes.
+    Returns an error if the local file does not exist or is not a regular file.
+
+    Args:
+        file_path: Absolute or relative path to the local file to upload.
+        name: Optional filename to use in Mailchimp. Defaults to the local file name.
+        folder_id: Optional Mailchimp File Manager folder ID.
+
+    Returns:
+        JSON with id, name, type, size, full_size_url, thumbnail_url, created_at, and folder_id
+        when returned by Mailchimp. Use full_size_url in campaign HTML image tags.
+    """
+    resolved_path = Path(file_path).expanduser().resolve()
+    upload_name = name or resolved_path.name
+
+    if (guard := _guard_write(action="upload file", file_path=str(resolved_path), name=upload_name, folder_id=folder_id)):
+        return guard
+
+    if not resolved_path.exists():
+        return json.dumps({"error": "File not found", "file_path": str(resolved_path)}, indent=2)
+    if not resolved_path.is_file():
+        return json.dumps({"error": "Path is not a file", "file_path": str(resolved_path)}, indent=2)
+
+    file_data = base64.b64encode(resolved_path.read_bytes()).decode("ascii")
+    mime_type, _ = mimetypes.guess_type(upload_name)
+    body = {
+        "name": upload_name,
+        "file_data": file_data,
+    }
+    if folder_id:
+        body["folder_id"] = folder_id
+
+    data = mc_request("/file-manager/files", body=body, method="POST")
+    if isinstance(data, dict) and "error" in data:
+        return json.dumps(data, indent=2)
+
+    return json.dumps({
+        "id": data.get("id"),
+        "name": data.get("name"),
+        "type": data.get("type"),
+        "mime_type": data.get("mime_type") or mime_type,
+        "size": data.get("size"),
+        "full_size_url": data.get("full_size_url"),
+        "thumbnail_url": data.get("thumbnail_url"),
+        "created_at": data.get("created_at"),
+        "folder_id": data.get("folder_id"),
     }, indent=2)
 
 
